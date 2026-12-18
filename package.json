@@ -29,7 +29,8 @@
         "build": "webpack --mode=production",
         "build-no-worker": "webpack --mode=production --env no_worker",
         "test": "node --test test/*.test.mjs",
-        "test:types": "tsc -p test/types && tsc -p test/types/tsconfig.bundler.json"
+        "test:types": "tsc -p test/types && tsc -p test/types/tsconfig.bundler.json",
+        "test:browser": "node test/browser.mjs"
     },
     "author": "Palash Bansal <palash@shaders.app> (https://repalash.com/)",
     "license": "MIT",
