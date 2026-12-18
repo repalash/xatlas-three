@@ -65,6 +65,35 @@ try {
         for (const e of errors) console.log('    ' + e);
         await page.close();
     }
+
+    // loadLibrary of the web worker variant: relative wasm path, no wasm path, wrong wasm path.
+    const loadCases = [
+        ['relative wasm path', `'../node_modules/xatlasjs/dist/xatlas.wasm'`, true],
+        ['no wasm path (next to the worker)', 'undefined', true],
+        ['wrong wasm path rejects', `'../does/not/exist/xatlas.wasm'`, false],
+    ];
+    for (const [name, wasm, shouldLoad] of loadCases) {
+        const page = await browser.newPage();
+        const html = `<!DOCTYPE html><script type="importmap">{"imports": {"three": "../node_modules/three/build/three.module.js", "xatlas-three": "./build/index.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {UVUnwrapper} from 'xatlas-three';
+const u = new UVUnwrapper({BufferAttribute: THREE.BufferAttribute});
+const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('loadLibrary did not settle in 15s')), 15000));
+try {
+    await Promise.race([u.loadLibrary(undefined, ${wasm}, '../node_modules/xatlasjs/dist/xatlas.js'), timeout]);
+    const atlas = await u.unwrapGeometry(new THREE.SphereGeometry(1, 16, 8));
+    window.loadResult = {loaded: true, width: atlas.width};
+} catch (e) { window.loadResult = {loaded: false, error: String(e)}; }
+</script>`;
+        await page.route(`${server.url}/public/load-test.html`, route => route.fulfill({body: html, contentType: 'text/html'}));
+        await page.goto(`${server.url}/public/load-test.html`);
+        const r = await page.waitForFunction(() => window.loadResult, null, {timeout: 30000}).then(h => h.jsonValue()).catch(e => ({error: e.message}));
+        const ok = shouldLoad ? r.loaded === true && r.width > 0 : r.loaded === false && /xatlas/.test(r.error);
+        if (!ok) failed = true;
+        console.log(`${ok ? 'ok' : 'not ok'} - loadLibrary, ${name}: ${JSON.stringify(r)}`);
+        await page.close();
+    }
 } finally {
     await browser.close();
     await server.close();
