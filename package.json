@@ -19,21 +19,27 @@
     "scripts": {
         "start": "webpack serve",
         "build": "webpack --mode=production",
-        "build-no-worker": "webpack --mode=production --env no_worker"
+        "build-no-worker": "webpack --mode=production --env no_worker",
+        "test": "node --test test/*.test.mjs"
     },
     "author": "Palash Bansal <palash@shaders.app> (https://repalash.com/)",
     "license": "MIT",
     "devDependencies": {
-        "@types/three": "^0.169.0",
-        "source-map-loader": "^3.0.1",
-        "three": "^0.169.0",
-        "ts-loader": "^9.2.8",
-        "typescript": "^4.6.3",
-        "webpack": "^5.72.0",
-        "webpack-cli": "^4.9.2",
-        "webpack-dev-server": "^4.8.1"
+        "@types/node": "^22.20.8",
+        "@types/three": "^0.187.0",
+        "source-map-loader": "^5.0.0",
+        "three": "^0.187.0",
+        "ts-loader": "^10.0.0",
+        "typescript": "^7.1.2",
+        "webpack": "^5.114.1",
+        "webpack-cli": "^7.3.3",
+        "webpack-dev-server": "^6.4.1"
     },
     "dependencies": {
-        "xatlasjs": "^0.2.0"
+        "comlink": "^4.4.2",
+        "xatlasjs": "file:../xatlas.js"
+    },
+    "peerDependencies": {
+        "three": ">=0.151.0"
     }
 }
