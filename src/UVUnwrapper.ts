@@ -63,11 +63,52 @@ function getIndexArray(index: BufferAttribute | null, vertexCount: number): Inde
     return array;
 }
 
+// out item i = src item indexes[i]. Items are itemSize values, item k starts at src[k * stride + offset].
+function gatherItems(out: TypedArray, src: ArrayLike<number>, indexes: ArrayLike<number>, itemSize: number, stride: number, offset: number) {
+    const n = indexes.length;
+    if (itemSize === 3 && stride === 3) {
+        for (let i = 0, j = 0; i < n; i++, j += 3) {
+            const k = indexes[i] * 3;
+            out[j] = src[k]; out[j + 1] = src[k + 1]; out[j + 2] = src[k + 2];
+        }
+    } else if (itemSize === 2 && stride === 2) {
+        for (let i = 0, j = 0; i < n; i++, j += 2) {
+            const k = indexes[i] * 2;
+            out[j] = src[k]; out[j + 1] = src[k + 1];
+        }
+    } else if (itemSize === 4 && stride === 4) {
+        for (let i = 0, j = 0; i < n; i++, j += 4) {
+            const k = indexes[i] * 4;
+            out[j] = src[k]; out[j + 1] = src[k + 1]; out[j + 2] = src[k + 2]; out[j + 3] = src[k + 3];
+        }
+    } else {
+        for (let i = 0, j = 0; i < n; i++) {
+            const k = indexes[i] * stride + offset;
+            for (let c = 0; c < itemSize; c++, j++) out[j] = src[k + c];
+        }
+    }
+}
+
 // Returns a Float32 version of the given attribute array. Creates a new array if the attribute
 // is non-float32, normalized or interleaved.
 function getAttributeArray(attr: BufferAttribute | InterleavedBufferAttribute): Float32Array {
-    if (attr.array instanceof Float32Array && !(attr as InterleavedBufferAttribute).isInterleavedBufferAttribute) {
+    const isInterleaved = (attr as InterleavedBufferAttribute).isInterleavedBufferAttribute;
+    if (attr.array instanceof Float32Array && !isInterleaved) {
         return attr.array;
+    }
+    if (!attr.normalized) {
+        // Plain values: copy them as they are (what getComponent returns), without a call per component.
+        const ia = attr as InterleavedBufferAttribute;
+        const src = isInterleaved ? ia.data.array : attr.array;
+        const result = new Float32Array(attr.count * attr.itemSize);
+        if (isInterleaved) {
+            const itemSize = attr.itemSize, stride = ia.data.stride, offset = ia.offset;
+            for (let i = 0, j = 0, l = attr.count; i < l; i++) {
+                const k = i * stride + offset;
+                for (let c = 0; c < itemSize; c++, j++) result[j] = src[k + c];
+            }
+        } else result.set(src);
+        return result;
     }
     const itemSize = attr.itemSize;
     const result = new Float32Array(attr.count * itemSize);
@@ -260,20 +301,19 @@ export abstract class BaseUVUnwrapper {
         const oldIndexes = m.oldIndexes;
 
         // Remap all attributes (and morph attributes) to the new vertices, keeping their array type.
+        // The stored values are copied as they are (no normalize/denormalize round trip).
         const remap = (attr: BufferAttribute | InterleavedBufferAttribute) => {
             const itemSize = attr.itemSize;
             const isInterleaved = (attr as InterleavedBufferAttribute).isInterleavedBufferAttribute;
             const src = isInterleaved ? (attr as InterleavedBufferAttribute).data.array : attr.array;
             const newArray = new (src.constructor as Class<TypedArray>)(oldIndexes.length * itemSize);
+            if (isInterleaved) {
+                const ia = attr as InterleavedBufferAttribute;
+                gatherItems(newArray, src, oldIndexes, itemSize, ia.data.stride, ia.offset);
+            } else gatherItems(newArray, src, oldIndexes, itemSize, itemSize, 0);
             const newAttribute = new BufferAttr(newArray, itemSize, attr.normalized);
             if (!isInterleaved) newAttribute.gpuType = (attr as BufferAttribute).gpuType;
             newAttribute.name = attr.name;
-            for (let i = 0, l = oldIndexes.length; i < l; i++) {
-                const index = oldIndexes[i];
-                for (let c = 0; c < itemSize; c++) {
-                    newAttribute.setComponent(i, c, attr.getComponent(index, c));
-                }
-            }
             return newAttribute;
         };
 

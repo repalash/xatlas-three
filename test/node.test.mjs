@@ -90,6 +90,36 @@ test('normalized Int16 normals and tangents are remapped (#4)', async () => {
     assert.equal(g.attributes.tangent.count, g.attributes.position.count);
 });
 
+test('attributes are remapped value for value: output vertex i has the values of input vertex oldIndexes[i]', async () => {
+    const g = new THREE.SphereGeometry(1, 16, 8);
+    const n = g.attributes.position.count;
+    const i8 = new Int8Array(n * 3), u16 = new Uint16Array(n * 4), f2 = new Float32Array(n * 2);
+    for (let i = 0; i < i8.length; i++) i8[i] = (i % 256) - 128; // includes -128
+    for (let i = 0; i < u16.length; i++) u16[i] = (i * 2654435761) % 65536;
+    for (let i = 0; i < f2.length; i++) f2[i] = Math.sin(i);
+    g.setAttribute('i8n', new THREE.BufferAttribute(i8, 3, true));
+    g.setAttribute('u16', new THREE.BufferAttribute(u16, 4));
+    const ib = new THREE.InterleavedBuffer(new Float32Array(n * 5), 5);
+    for (let i = 0; i < n; i++) for (let c = 0; c < 5; c++) ib.array[i * 5 + c] = i * 10 + c;
+    g.setAttribute('inter', new THREE.InterleavedBufferAttribute(ib, 3, 2));
+    g.morphAttributes.f2 = [new THREE.BufferAttribute(f2, 2)];
+    const before = {i8n: i8.slice(), u16: u16.slice(), f2: f2.slice()};
+    const atlas = await unwrapper.unwrapGeometry(g);
+    const old = atlas.meshes[0].oldIndexes;
+    const check = (attr, src, itemSize, get = (k) => src[k]) => {
+        assert.equal(attr.count, old.length);
+        for (let i = 0; i < old.length; i++) for (let c = 0; c < itemSize; c++) {
+            assert.equal(attr.array[i * itemSize + c], get(old[i] * itemSize + c, old[i], c), `vertex ${i} component ${c}`);
+        }
+    };
+    check(g.attributes.i8n, before.i8n, 3);
+    assert.ok(g.attributes.i8n.array instanceof Int8Array && g.attributes.i8n.normalized);
+    check(g.attributes.u16, before.u16, 4);
+    assert.ok(g.attributes.u16.array instanceof Uint16Array);
+    check(g.attributes.inter, null, 3, (k, v, c) => v * 10 + 2 + c);
+    check(g.morphAttributes.f2[0], before.f2, 2);
+});
+
 test('more than 65535 vertices (#1)', async () => {
     const g = mergeVertices(new THREE.SphereGeometry(1, 300, 300)); // ~90k vertices, Uint32 index
     assert.ok(g.attributes.position.count > 65535);

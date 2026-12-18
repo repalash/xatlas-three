@@ -28,8 +28,7 @@ const now = () => performance.now();
 
 // A geometry with many attribute types: tangents (Float32 x4), colors (normalized Uint8), skin indices
 // (Uint16), skin weights, a normalized Int16 copy of the normals, and a morph target.
-function attributeHeavy() {
-    const g = new THREE.TorusKnotGeometry(1, 0.3, 256, 64);
+function attributeHeavy(g = new THREE.TorusKnotGeometry(1, 0.3, 256, 64)) {
     g.computeTangents();
     const n = g.attributes.position.count;
     const color = new Uint8Array(n * 3), skinIndex = new Uint16Array(n * 4), skinWeight = new Float32Array(n * 4), n16 = new Int16Array(n * 3);
@@ -66,6 +65,7 @@ const cases = {
     'torusknot-16kv-attrs': {geometries: () => [attributeHeavy()], pack},
     'sphere-101kv': {geometries: () => [new THREE.SphereGeometry(1, 400, 250)], pack: {resolution: 2048, padding: 2}},
     'plane-90kv': {geometries: () => [new THREE.PlaneGeometry(1, 1, 300, 300)], pack: {resolution: 2048, padding: 2}},
+    'plane-90kv-attrs': {geometries: () => [attributeHeavy(new THREE.PlaneGeometry(1, 1, 300, 300))], pack: {resolution: 2048, padding: 2}},
     'merged-sphere-12kv': {geometries: () => [mergeVertices(new THREE.SphereGeometry(1, 128, 96).deleteAttribute('uv').deleteAttribute('normal'))], pack},
     'boxes-20': {geometries: () => Array.from({length: 20}, (_, i) => new THREE.BoxGeometry(1 + i * 0.1, 1, 1, 4, 4, 4)), pack},
 };
