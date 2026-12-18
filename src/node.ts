@@ -1,5 +1,5 @@
-import {BaseUVUnwrapper} from "./UVUnwrapper";
-import {XAtlasNodeWorker} from "./XAtlasNodeWorker";
+import {BaseUVUnwrapper} from "./UVUnwrapper.js";
+import {XAtlasNodeWorker} from "./XAtlasNodeWorker.js";
 import {createRequire} from "node:module";
 import path from "node:path";
 

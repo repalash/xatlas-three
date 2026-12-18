@@ -1,5 +1,5 @@
 import type {BufferGeometry, BufferAttribute, InterleavedBufferAttribute, TypedArray} from "three";
-import type {BaseXAtlas} from "./baseXAtlas";
+import type {BaseXAtlas} from "./baseXAtlas.js";
 
 export type Class<T> = new (...args: any[]) => T
 

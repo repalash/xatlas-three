@@ -1,4 +1,4 @@
-import {BaseXAtlas, locateFile, ProgressCallback} from "./baseXAtlas";
+import {BaseXAtlas, locateFile, ProgressCallback} from "./baseXAtlas.js";
 import {proxy, wrap} from "comlink";
 import nodeEndpoint from "comlink/dist/umd/node-adapter";
 import {Worker} from "node:worker_threads";

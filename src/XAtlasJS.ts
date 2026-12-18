@@ -1,5 +1,5 @@
 import {XAtlasAPI} from "xatlasjs";
-import {BaseXAtlas, locateFile, ProgressCallback} from "./baseXAtlas";
+import {BaseXAtlas, locateFile, ProgressCallback} from "./baseXAtlas.js";
 
 /**
  * xatlas in this thread (no worker), from the xatlasjs main thread module:

@@ -45,7 +45,9 @@ export default (env)=>({
         clean: !env.no_worker,
     },
     resolve: {
-        extensions: ['.ts', '.js']
+        extensions: ['.ts', '.js'],
+        // src imports use .js extensions (needed in the .d.ts files for node16/nodenext), the files are .ts
+        extensionAlias: {'.js': ['.ts', '.js']},
     },
     module: {
         rules: [

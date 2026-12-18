@@ -1,4 +1,4 @@
-import {BaseXAtlas, locateFile, ProgressCallback} from "./baseXAtlas";
+import {BaseXAtlas, locateFile, ProgressCallback} from "./baseXAtlas.js";
 import {proxy, wrap} from "comlink";
 
 export class XAtlasWebWorker extends BaseXAtlas {
