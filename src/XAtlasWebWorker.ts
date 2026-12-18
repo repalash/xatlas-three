@@ -1,27 +1,37 @@
-import {BaseXAtlas} from "./baseXAtlas";
+import {BaseXAtlas, locateFile, ProgressCallback} from "./baseXAtlas";
 import {proxy, wrap} from "comlink";
 
 export class XAtlasWebWorker extends BaseXAtlas {
+    worker?: Worker
 
-    init(onLoad: () => void, onProgress: (mode: any, progress: any) => void, wasmFilePath: string, workerFilePath?: string): void {
+    async init(onLoad: () => void, onProgress: ProgressCallback | undefined, wasmFilePath: string, workerFilePath?: string): Promise<void> {
         if (this.api) return
-        if(!workerFilePath) throw new Error("workerFilePath is required");
-        (async () => {
-            const workerCode = await fetch(workerFilePath).then(res => res.blob());
-            const workerUrl = URL.createObjectURL(workerCode);
-            const t = new Worker(workerUrl, {type: 'module', });
+        if (!workerFilePath) throw new Error("workerFilePath is required");
+        // Load through a blob url so the worker script can come from another origin (e.g. a CDN).
+        const res = await fetch(workerFilePath);
+        if (!res.ok) throw new Error(`xatlas-three: could not fetch ${workerFilePath}: ${res.status}`);
+        const workerUrl = URL.createObjectURL(await res.blob());
+        const worker = new Worker(workerUrl, {type: 'module'});
+        this.worker = worker;
+        // Errors in the worker (bad script, wasm that fails to load) reject instead of hanging.
+        const failed = new Promise<never>((_, reject) => worker.addEventListener('error', e => reject(e.error || new Error(e.message)), {once: true}));
+        failed.catch(() => undefined);
+        try {
             // @ts-ignore
-            this.api = await (new (wrap(t))(
-                    proxy(()=>{
-                        onLoad();
-                        URL.revokeObjectURL(workerUrl);
-                    }),
-                    proxy((path: string, dir: string) => {
-                        return (path === "xatlas.wasm" ? wasmFilePath : path + dir)
-                    }),
-                    proxy(onProgress))
-            )
-        })()
+            this.api = await Promise.race([failed, new (wrap(worker))(
+                proxy(onLoad),
+                proxy(locateFile(wasmFilePath)),
+                // No progress proxy unless asked for: every call is a message the worker cannot answer while xatlas runs.
+                onProgress ? proxy(onProgress) : undefined,
+            )]);
+        } finally {
+            URL.revokeObjectURL(workerUrl);
+        }
     }
 
+    async dispose(): Promise<void> {
+        await super.dispose()
+        this.worker?.terminate()
+        this.worker = undefined
+    }
 }

@@ -1,4 +1,4 @@
-import {Atlas, BaseUVUnwrapper} from "./UVUnwrapper";
+import {BaseUVUnwrapper} from "./UVUnwrapper";
 import {XAtlasNodeWorker} from "./XAtlasNodeWorker";
 import {createRequire} from "node:module";
 import path from "node:path";
@@ -8,7 +8,7 @@ export class UVUnwrapper extends BaseUVUnwrapper{
         return new XAtlasNodeWorker()
     }
 
-    constructor(...args:any[]) {
+    constructor(...args: ConstructorParameters<typeof BaseUVUnwrapper>) {
         super(...args);
 
         // https://stackoverflow.com/questions/54977743/do-require-resolve-for-es-modules
@@ -17,13 +17,17 @@ export class UVUnwrapper extends BaseUVUnwrapper{
 
         // Make sure to wait for the library to load before unwrapping.
         this.loadLibrary(
-            (mode, progress)=>{},
+            undefined,
             `${pathName}/dist/node/xatlas.wasm`,
             `${pathName}/dist/node/worker.mjs`,
-        );
+        ).catch(e => console.error('xatlas-three: failed to load xatlasjs', e)); // packAtlas awaits it again and throws
+
     }
 
+    /**
+     * Stops the worker thread, so node can exit. Same as dispose().
+     */
     exit(): Promise<void> {
-        return this.xAtlas?.api.exit();
+        return this.dispose();
     }
 }

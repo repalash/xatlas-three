@@ -1,14 +1,14 @@
 // @ts-ignore
 import {XAtlasAPI} from "xatlasjs";
-import {BaseXAtlas} from "./baseXAtlas";
+import {BaseXAtlas, locateFile} from "./baseXAtlas";
 
 export class XAtlasJS extends BaseXAtlas {
 
-    init(onLoad: () => void, onProgress: (mode: any, progress: any) => void, wasmFilePath: string): void {
+    init(onLoad: () => void, onProgress: ((mode: any, progress: any) => void) | undefined, wasmFilePath: string, _workerFilePath?: string): void {
         if (this.api) return
         this.api = new XAtlasAPI()(
             onLoad,
-            (path: string, dir: string) => (path === "xatlas.wasm" ? wasmFilePath : path + dir),
+            locateFile(wasmFilePath),
             onProgress,
         )
     }
