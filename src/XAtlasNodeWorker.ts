@@ -7,9 +7,10 @@ import {Worker} from "node:worker_threads";
 export class XAtlasNodeWorker extends BaseXAtlas {
     worker?: Worker
 
-    async init(onLoad: () => void, onProgress: ProgressCallback | undefined, wasmFilePath: string, workerFilePath?: string): Promise<void> {
+    // Without wasmFilePath the node build of xatlasjs loads the xatlas.wasm next to it.
+    async init(onLoad: () => void, onProgress: ProgressCallback | undefined, wasmFilePath?: string, workerFilePath?: string): Promise<void> {
         if (this.api) return
-        if (!workerFilePath) throw new Error("workerFilePath is required");
+        if (!workerFilePath) throw new Error("xatlas-three: workerFilePath is required");
         const worker = new Worker(workerFilePath);
         this.worker = worker;
         // Errors in the worker (bad path, wasm that fails to load) reject instead of hanging.

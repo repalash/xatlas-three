@@ -7,14 +7,20 @@ const __dirname = path.dirname(__filename);
 export default (env)=>({
     mode: 'development',
     devtool: 'source-map',
-    entry: {
-        index: env.no_worker ? './src/unwrapperJS.ts' : './src/unwrapperWorker.ts',
+    // build-no-worker (--env no_worker) only adds index-no-worker.js, same as no-worker.js.
+    entry: env.no_worker ? {
+        'index-no-worker': './src/noWorker.ts',
+    } : {
+        index: './src/unwrapperWorker.ts',
         node: './src/node.ts',
+        'no-worker': './src/noWorker.ts',
     },
     experiments: {
         outputModule: true
     },
-    externals: /^node:.+/,
+    // xatlasjs is imported by the no-worker entry only, and stays an import: the app (or its import map) resolves
+    // it to dist/xatlas.mjs in browsers and dist/node/index.mjs in node.
+    externals: [/^node:.+/, 'xatlasjs'],
     devServer: {
         hot: false,
         port: 6237,
@@ -29,14 +35,14 @@ export default (env)=>({
         client: false,
     },
     output: {
-        filename: !!env.no_worker ? '[name]-no-worker.js' : '[name].js',
+        filename: '[name].js',
         module: true,
         path: path.resolve(__dirname, 'public/build'),
         publicPath: '/public/build/',
         library: {
             type: "module"
         },
-        clean: true
+        clean: !env.no_worker,
     },
     resolve: {
         extensions: ['.ts', '.js']

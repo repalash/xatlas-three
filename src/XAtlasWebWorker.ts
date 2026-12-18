@@ -4,9 +4,11 @@ import {proxy, wrap} from "comlink";
 export class XAtlasWebWorker extends BaseXAtlas {
     worker?: Worker
 
-    async init(onLoad: () => void, onProgress: ProgressCallback | undefined, wasmFilePath: string, workerFilePath?: string): Promise<void> {
+    async init(onLoad: () => void, onProgress: ProgressCallback | undefined, wasmFilePath?: string, workerFilePath?: string): Promise<void> {
         if (this.api) return
-        if (!workerFilePath) throw new Error("workerFilePath is required");
+        if (!workerFilePath) throw new Error("xatlas-three: workerFilePath is required");
+        // The worker runs from a blob url, so xatlasjs cannot find the wasm by itself: default to the one next to the worker script.
+        if (!wasmFilePath) wasmFilePath = new URL('xatlas.wasm', new URL(workerFilePath, location.href)).href;
         // Load through a blob url so the worker script can come from another origin (e.g. a CDN).
         const res = await fetch(workerFilePath);
         if (!res.ok) throw new Error(`xatlas-three: could not fetch ${workerFilePath}: ${res.status}`);

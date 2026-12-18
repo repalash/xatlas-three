@@ -13,6 +13,10 @@
         "./node": {
             "import": "./public/build/node.js",
             "types": "./public/build/node.d.ts"
+        },
+        "./no-worker": {
+            "types": "./public/build/noWorker.d.ts",
+            "import": "./public/build/no-worker.js"
         }
     },
     "source": "src/index.ts",
