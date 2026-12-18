@@ -20,7 +20,8 @@
         "start": "webpack serve",
         "build": "webpack --mode=production",
         "build-no-worker": "webpack --mode=production --env no_worker",
-        "test": "node --test test/*.test.mjs"
+        "test": "node --test test/*.test.mjs",
+        "bench": "node bench/bench.mjs"
     },
     "author": "Palash Bansal <palash@shaders.app> (https://repalash.com/)",
     "license": "MIT",
