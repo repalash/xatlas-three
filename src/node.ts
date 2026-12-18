@@ -1,4 +1,6 @@
 import {BaseUVUnwrapper} from "./UVUnwrapper.js";
+export {BaseUVUnwrapper} from "./UVUnwrapper.js";
+export type {Class, PackOptions, ChartOptions, Atlas, SubMesh, UvAttributeName} from "./UVUnwrapper.js";
 import {XAtlasNodeWorker} from "./XAtlasNodeWorker.js";
 import {createRequire} from "node:module";
 import path from "node:path";

@@ -1,4 +1,5 @@
-import {UVUnwrapper} from "../src/unwrapperNodeWorker";
+// Example: node test/node-worker.ts (node 22.18+ runs TypeScript), or npx tsx test/node-worker.ts. Needs npm run build.
+import {UVUnwrapper} from "xatlas-three/node";
 import {BufferAttribute, SphereGeometry} from "three";
 import * as url from "url";
 import * as path from "path";
@@ -48,7 +49,7 @@ async function start(){
 
     const geometry = new SphereGeometry(1, 32, 32);
     const atlas = await unwrapper.unwrapGeometry(geometry);
-    console.log(atlas);
+    console.log({width: atlas.width, height: atlas.height, atlasCount: atlas.atlasCount, vertices: geometry.attributes.position.count});
     await unwrapper.exit();
 }
 
