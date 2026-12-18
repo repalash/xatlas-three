@@ -42,6 +42,11 @@ export default (env)=>({
         extensions: ['.ts', '.js']
     },
     module: {
+        // Keep import.meta.url as it is: node.ts resolves xatlasjs from the installed bundle's location.
+        // Evaluated at build time it became the source path on the build machine.
+        parser: {
+            javascript: {importMeta: false},
+        },
         rules: [
             {
                 test: /\.ts$/,
