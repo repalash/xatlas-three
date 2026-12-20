@@ -1,6 +1,6 @@
 {
     "name": "xatlas-three",
-    "version": "0.2.1",
+    "version": "0.3.0",
     "main": "public/build/index.js",
     "module": "public/build/index.js",
     "types": "public/build/index.d.ts",
@@ -21,7 +21,8 @@
     },
     "files": [
         "public/build/",
-        "src/"
+        "src/",
+        "CHANGELOG.md"
     ],
     "source": "src/index.ts",
     "scripts": {
@@ -32,7 +33,8 @@
         "test:types": "tsc -p test/types && tsc -p test/types/tsconfig.bundler.json",
         "test:browser": "node test/browser.mjs",
         "bench": "node bench/bench.mjs",
-        "bench:browser": "node bench/browser.mjs"
+        "bench:browser": "node bench/browser.mjs",
+        "check:release": "node -e \"const v=require('./package.json').dependencies.xatlasjs; if(v.startsWith('file:')){console.error('xatlasjs is '+v+': a release needs an npm version range'); process.exit(1)}\""
     },
     "author": "Palash Bansal <palash@shaders.app> (https://repalash.com/)",
     "license": "MIT",

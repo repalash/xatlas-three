@@ -22,13 +22,20 @@ jobs:
         with:
           node-version: 22
 
+      # Only while package.json points xatlasjs at a local checkout (file:../xatlas.js), before an xatlasjs release.
+      - name: Does xatlasjs come from a local checkout?
+        id: local
+        run: grep -q '"xatlasjs": "file:' xatlas-three/package.json && echo "xatlasjs=true" >> "$GITHUB_OUTPUT" || echo "xatlasjs=false" >> "$GITHUB_OUTPUT"
+
       - name: Install emsdk ${{ env.EMSDK_VERSION }}
+        if: steps.local.outputs.xatlasjs == 'true'
         run: |
           git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$HOME/emsdk"
           "$HOME/emsdk/emsdk" install "$EMSDK_VERSION"
           "$HOME/emsdk/emsdk" activate "$EMSDK_VERSION"
 
       - name: Build xatlas.js
+        if: steps.local.outputs.xatlasjs == 'true'
         run: |
           git clone --depth 1 --branch "$XATLASJS_BRANCH" "$XATLASJS_REPO" xatlas.js \
             || git clone --depth 1 "$XATLASJS_REPO" xatlas.js
