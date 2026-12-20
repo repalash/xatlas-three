@@ -25,7 +25,8 @@ jobs:
       # Only while package.json points xatlasjs at a local checkout (file:../xatlas.js), before an xatlasjs release.
       - name: Does xatlasjs come from a local checkout?
         id: local
-        run: grep -q '"xatlasjs": "file:' xatlas-three/package.json && echo "xatlasjs=true" >> "$GITHUB_OUTPUT" || echo "xatlasjs=false" >> "$GITHUB_OUTPUT"
+        run: |
+          if grep -q '"xatlasjs": "file:' xatlas-three/package.json; then echo "xatlasjs=true"; else echo "xatlasjs=false"; fi >> "$GITHUB_OUTPUT"
 
       - name: Install emsdk ${{ env.EMSDK_VERSION }}
         if: steps.local.outputs.xatlasjs == 'true'
