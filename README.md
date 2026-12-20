@@ -100,7 +100,7 @@ three.js now has its own unwrapper, `unwrapUVs` from `three/addons/utils/unwrapU
 | | three.js `unwrapUVs` | xatlas-three |
 |---|---|---|
 | Runs | synchronously, main thread | async; web worker, worker thread or main thread |
-| Size | about 5 KB gzip, pure JS | about 69 KB gzip wasm + 12 KB JS |
+| Size | about 5 KB gzip minified, pure JS | about 69 KB gzip wasm + 12 KB JS |
 | Speed (17 models) | faster: 13x in lightmap mode, 4.4x in normal mode (geometric mean) | slower, but can run off the main thread |
 | Atlas use (17 models) | 37% (lightmap) to 40% (normal) of the atlas covered | 53% covered, fewer charts; 1.17x the texel density in the same 2048² atlas |
 | Atlas | one square atlas, fixed size | one or more atlases, size from `resolution` / `texelsPerUnit` |
