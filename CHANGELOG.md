@@ -5,7 +5,7 @@
 - Fixes: meshes with more than 65,535 vertices (#1); a failed unwrap no longer blocks every later call; groups stay correct with several atlases; morph attributes, non-indexed geometry, interleaved and non-float attributes (#10, #11), Float16 attributes, tangents (#4).
 - Node.js entry `xatlas-three/node` (#9, #12), a working `xatlas-three/no-worker` entry, `dispose()`; `exit()` now returns.
 - A worker or wasm that fails to load rejects `loadLibrary` instead of hanging.
-- Faster: 7% end to end in Chromium (geometric mean, 17 models), 11-22% in Node.js (xatlasjs 0.3.0, attribute remap without getComponent, results transferred from the worker).
+- Faster: 7% end to end in Chromium than 0.2.1 (geometric mean, 17 tests): xatlasjs 0.3.0, attribute remap without getComponent, results transferred from the worker.
 - Types work with `moduleResolution: nodenext`; the npm package no longer ships `.idea/` and tests.
 
 ## 0.2.1

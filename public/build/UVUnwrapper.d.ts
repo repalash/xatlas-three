@@ -101,10 +101,10 @@ export declare abstract class BaseUVUnwrapper {
     /**
      * Loads xatlas (the worker and the wasm). Call once before packAtlas; later calls wait for the same load.
      * @param onProgress - called with (mode, progress) while xatlas runs. Leave it out if not needed: progress calls from a worker are messages.
-     * @param wasmFilePath - url or path of xatlas.wasm. Can be left out without a worker (it is next to the xatlasjs module) and in node.
+     * @param wasmFilePath - url or path of xatlas.wasm. Default: next to the worker script (web worker), next to the xatlasjs module (no worker), found by itself (node).
      * @param workerFilePath - url or path of the xatlasjs worker script (not used without a worker)
      */
-    loadLibrary(onProgress: ((mode: any, progress: any) => void) | undefined, wasmFilePath?: string, workerFilePath?: string): Promise<void>;
+    loadLibrary(onProgress?: (mode: any, progress: any) => void, wasmFilePath?: string, workerFilePath?: string): Promise<void>;
     private _queue;
     /**
      * Pack multiple geometry into a single atlas
@@ -113,7 +113,7 @@ export declare abstract class BaseUVUnwrapper {
      * The geometries are changed in place: vertices on chart seams are split, so every attribute, morph attribute and the index are rewritten.
      * @param nodeList - list of geometries to unwrap
      * @param outputUv - Attribute to write the output uv to
-     * @param inputUv - Attribute to write the input uv (the geometry's `uv`, remapped) to
+     * @param inputUv - Attribute to write the input uv (the geometry's `uv`, remapped) to (without a `uv`, the new uvs)
      */
     packAtlas(nodeList: BufferGeometry[], outputUv?: UvAttributeName, inputUv?: UvAttributeName): Promise<Atlas>;
     private _packAtlas;

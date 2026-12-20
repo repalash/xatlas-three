@@ -52,6 +52,7 @@ await unwrapper.unwrapGeometry(geometry);
 Node.js, xatlas in a worker thread. It finds xatlasjs by itself, no `loadLibrary` needed:
 
 ```js
+import * as THREE from 'three';
 import {UVUnwrapper} from 'xatlas-three/node';
 
 const unwrapper = new UVUnwrapper({BufferAttribute: THREE.BufferAttribute});
@@ -62,6 +63,7 @@ await unwrapper.exit(); // stops the worker thread
 Without a worker (browser, bundler or Node.js; blocks the thread while it runs):
 
 ```js
+import * as THREE from 'three';
 import {UVUnwrapper} from 'xatlas-three/no-worker';
 
 const unwrapper = new UVUnwrapper({BufferAttribute: THREE.BufferAttribute});
@@ -77,13 +79,13 @@ Demos: [uvs-debug.html](./public/uvs-debug.html) (unwrap and show UVs; `#interle
 | Method | Does |
 |---|---|
 | `loadLibrary(onProgress?, wasmUrl?, workerUrl?)` | Loads xatlas. Later calls wait for the same load. |
-| `packAtlas(geometries, outputUv = 'uv1', inputUv = 'uv')` | Packs the geometries into one atlas. New UVs go to `outputUv`; the old `uv`, remapped, to `inputUv`. |
+| `packAtlas(geometries, outputUv = 'uv1', inputUv = 'uv')` | Packs the geometries into one atlas. New UVs go to `outputUv`; the old `uv`, remapped, to `inputUv` (a geometry without `uv` gets the new UVs there too). |
 | `unwrapGeometry(geometry, outputUv = 'uv', inputUv = 'uv1')` | `packAtlas([geometry])` with the new UVs in `uv`. |
 | `dispose()`, `exit()` (node) | Stops the worker. |
 
 Both return an `Atlas`: `width`, `height`, `atlasCount`, `texelsPerUnit`, `geometries` (the same objects, changed in place) and `meshes` (raw xatlas output, with `oldIndexes`: the input vertex of each output vertex). Calls run one at a time; a failed call rejects and the next one still runs.
 
-Options (xatlas defaults unless set):
+Options (xatlas defaults unless set; without a `packOptions` argument the constructor uses `{resolution: 2048}`):
 
 - `packOptions.resolution`: atlas size in pixels. Without `texelsPerUnit`, xatlas picks a density to get close to it, so the atlas can come out a bit larger or smaller. With both set, the size is exact and charts that do not fit go to more atlases.
 - `packOptions.texelsPerUnit`: texels per world unit. Put `geometry.userData.worldScale` (a number or `[x, y, z]`) on geometries whose mesh is scaled, so every mesh gets the same density in world space.
@@ -100,13 +102,13 @@ three.js now has its own unwrapper, `unwrapUVs` from `three/addons/utils/unwrapU
 | | three.js `unwrapUVs` | xatlas-three |
 |---|---|---|
 | Runs | synchronously, main thread | async; web worker, worker thread or main thread |
-| Size | about 5 KB gzip minified, pure JS | about 69 KB gzip wasm + 12 KB JS |
-| Speed (17 models) | faster: 13x in lightmap mode, 4.4x in normal mode (geometric mean) | slower, but can run off the main thread |
-| Atlas use (17 models) | 37% (lightmap) to 40% (normal) of the atlas covered | 53% covered, fewer charts; 1.17x the texel density in the same 2048² atlas |
+| Size | about 5 KB gzip minified, pure JS | about 69 KB gzip wasm + 12 KB xatlasjs worker + 4 KB xatlas-three |
+| Speed (17 tests) | faster: 13x in lightmap mode, 4.6x in normal mode (geometric mean) | slower, but can run off the main thread |
+| Atlas use (17 tests) | 37% (lightmap) to 40% (normal) of the atlas covered | 53% covered on average, more than unwrapUVs on 16 of 17 models; fewer charts than lightmap mode; 1.17x the texel density in the same 2048² atlas |
 | Atlas | one square atlas, fixed size | one or more atlases, size from `resolution` / `texelsPerUnit` |
 | Input | an `Object3D` hierarchy, in world space | a list of `BufferGeometry` (scale with `userData.worldScale`) |
 
-Use `unwrapUVs` for quick UVs at load time; use xatlas-three when texel use matters (baking at a fixed resolution) or when the work must not block the page. The numbers are from 17 three.js example models (resolution 2048, padding 4).
+Use `unwrapUVs` for quick UVs at load time; use xatlas-three when texel use matters (baking at a fixed resolution) or when the work must not block the page. The numbers are from 15 three.js example models and 2 generated geometries (resolution 2048, padding 4).
 
 ## Development
 
