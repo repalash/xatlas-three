@@ -1,4 +1,4 @@
-import { BaseUVUnwrapper } from "./UVUnwrapper";
+import { BaseUVUnwrapper } from "./UVUnwrapper.js";
 export declare class UVUnwrapper extends BaseUVUnwrapper {
     protected _createXAtlas(): any;
 }
