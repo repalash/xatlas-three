@@ -17,12 +17,12 @@
 
 <!-- Import maps polyfill -->
 <!-- Remove this when import maps will be widely supported -->
-<script async src="https://unpkg.com/es-module-shims@1.3.6/dist/es-module-shims.js"></script>
 
 <script type="importmap">
     {
         "imports": {
-            "three": "https://cdn.jsdelivr.net/npm/three@0.139.2/build/three.module.js",
+            "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
             "xatlas-three": "./build/index.js"
         }
     }
@@ -31,9 +31,9 @@
 <script type="module">
     import * as THREE from 'three';
     import {UVUnwrapper} from 'xatlas-three';
-    import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.139.2/examples/jsm/loaders/GLTFLoader.js';
-    import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.139.2/examples/jsm/controls/OrbitControls.js';
-    import {mergeVertices} from 'https://cdn.jsdelivr.net/npm/three@0.139.2/examples/jsm/utils/BufferGeometryUtils.js';
+    import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+    import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+    import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 
     // ShadowMap + LightMap Res and Number of Directional Lights
     let camera, scene, renderer, controls, object;
@@ -80,8 +80,8 @@
         },
         // window.location.origin + '/node_modules/xatlasjs/dist/xatlas.wasm',
         // window.location.origin + '/node_modules/xatlasjs/dist/xatlas.js',
-        'https://cdn.jsdelivr.net/npm/xatlasjs@0.2.0-dev.1/dist/xatlas.wasm',
-        'https://cdn.jsdelivr.net/npm/xatlasjs@0.2.0-dev.1/dist/xatlas.js',
+        'https://cdn.jsdelivr.net/npm/xatlasjs@0.3.0/dist/xatlas.wasm',
+        'https://cdn.jsdelivr.net/npm/xatlasjs@0.3.0/dist/xatlas.js',
     ).then(() => {
             console.log("xatlas loaded");
             init();
@@ -191,6 +191,11 @@
                 // Pack all geometries into a single atlas
                 const atlas = await unwrapper.packAtlas(geoms, 'uv');
                 console.log(atlas)
+                // for test/browser.mjs
+                window.packAtlasResult = {
+                    width: atlas.width, height: atlas.height, geometries: atlas.geometries.length,
+                    uvsInRange: geoms.every(g => g.attributes.uv.array.every(x => x >= 0 && x <= 1)),
+                };
 
                 for (const geom of geoms) {
                     delete geom.userData.worldScale;

@@ -52,6 +52,6 @@
         "xatlasjs": "file:../xatlas.js"
     },
     "peerDependencies": {
-        "three": ">=0.151.0"
+        "three": ">=0.168.0"
     }
 }

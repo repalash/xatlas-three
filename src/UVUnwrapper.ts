@@ -218,14 +218,14 @@ export abstract class BaseUVUnwrapper {
 
     /**
      * Pack multiple geometry into a single atlas
-     * Writes to the uv2 attribute of the geometry by default. Use outputUv to specify the attribute to write to (`uv1` for three.js r151+ lightmaps)
+     * Writes to the uv1 attribute of the geometry by default (the second uv set in three.js, used by lightMap/aoMap with texture.channel = 1). Use outputUv to specify the attribute to write to
      * Note that the node/meshes are three.js Geometries, not three.js Meshes/Object3D
      * The geometries are changed in place: vertices on chart seams are split, so every attribute, morph attribute and the index are rewritten.
      * @param nodeList - list of geometries to unwrap
      * @param outputUv - Attribute to write the output uv to
      * @param inputUv - Attribute to write the input uv (the geometry's `uv`, remapped) to
      */
-    public packAtlas(nodeList: BufferGeometry[], outputUv: UvAttributeName = 'uv2', inputUv: UvAttributeName = 'uv'): Promise<Atlas> {
+    public packAtlas(nodeList: BufferGeometry[], outputUv: UvAttributeName = 'uv1', inputUv: UvAttributeName = 'uv'): Promise<Atlas> {
         const run = this._queue.then(() => this._packAtlas(nodeList, outputUv, inputUv));
         this._queue = run.catch(() => undefined);
         return run;
@@ -411,7 +411,7 @@ export abstract class BaseUVUnwrapper {
      * @param outputUv
      * @param inputUv
      */
-    public async unwrapGeometry(geometry: BufferGeometry, outputUv: UvAttributeName = 'uv', inputUv: UvAttributeName = 'uv2') {
+    public async unwrapGeometry(geometry: BufferGeometry, outputUv: UvAttributeName = 'uv', inputUv: UvAttributeName = 'uv1') {
         return this.packAtlas([geometry], outputUv, inputUv);
     }
 

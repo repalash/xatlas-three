@@ -66,6 +66,32 @@ try {
         await page.close();
     }
 
+    // pack-atlas.html: a glTF model (fetched from github) packed into one atlas, rendered with WebGL.
+    {
+        const page = await browser.newPage();
+        const errors = [];
+        page.on('console', m => { if (m.type() === 'error') errors.push(`console.error: ${m.text()}`); });
+        page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
+        if (!useCdn) await page.context().route(/^https:\/\/cdn\.jsdelivr\.net\//, async route => {
+            const url = route.request().url();
+            for (const [re, dir] of local) {
+                const m = url.match(re);
+                if (!m) continue;
+                const file = path.join(dir, m[1]);
+                if (fs.existsSync(file)) return route.fulfill({body: fs.readFileSync(file), contentType: types[path.extname(file)] || 'application/octet-stream'});
+                return route.fulfill({status: 404, body: 'not in node_modules: ' + file});
+            }
+            return route.continue();
+        });
+        await page.goto(`${server.url}/public/pack-atlas.html`);
+        const r = await page.waitForFunction(() => window.packAtlasResult, null, {timeout: 120000}).then(h => h.jsonValue()).catch(e => ({error: e.message.split('\n')[0]}));
+        const ok = !errors.length && r.geometries > 0 && r.uvsInRange && r.width > 0;
+        if (!ok) failed = true;
+        console.log(`${ok ? 'ok' : 'not ok'} - pack-atlas.html: ${JSON.stringify(r)}`);
+        for (const e of errors) console.log('    ' + e);
+        await page.close();
+    }
+
     // loadLibrary of the web worker variant: relative wasm path, no wasm path, wrong wasm path.
     const loadCases = [
         ['relative wasm path', `'../node_modules/xatlasjs/dist/xatlas.wasm'`, true],

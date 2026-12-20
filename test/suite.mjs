@@ -55,17 +55,17 @@ export function unwrapperTests(name, {create, dispose}) {
             sameTriangles(before, cornerPositions(g));
         });
 
-        test('packAtlas writes uv2 by default and keeps uv', async () => {
+        test('packAtlas writes uv1 by default and keeps uv', async () => {
             const g = new THREE.TorusKnotGeometry(1, 0.3, 64, 8);
             await unwrapper.packAtlas([g]);
-            checkGeometry(g, 'uv2');
+            checkGeometry(g, 'uv1');
             assert.ok(g.attributes.uv);
         });
 
-        test('packAtlas can write uv1 (three r151+ name of the second uv set)', async () => {
+        test('packAtlas can still write uv2', async () => {
             const g = new THREE.BoxGeometry(1, 1, 1);
-            await unwrapper.packAtlas([g], 'uv1');
-            checkGeometry(g, 'uv1');
+            await unwrapper.packAtlas([g], 'uv2');
+            checkGeometry(g, 'uv2');
         });
 
         test('several geometries share one atlas', async () => {
@@ -73,7 +73,7 @@ export function unwrapperTests(name, {create, dispose}) {
             const atlas = await unwrapper.packAtlas([a, b]);
             assert.equal(atlas.meshCount, 2);
             assert.equal(atlas.geometries.length, 2);
-            checkGeometry(a, 'uv2'); checkGeometry(b, 'uv2');
+            checkGeometry(a, 'uv1'); checkGeometry(b, 'uv1');
         });
 
         test('interleaved attributes (#10)', async () => {
