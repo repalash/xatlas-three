@@ -12,7 +12,7 @@ const types = {
 export function serve(root) {
     const server = http.createServer((req, res) => {
         const file = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname));
-        if (!file.startsWith(root)) { res.writeHead(403); res.end(); return; }
+        if (file !== root && !file.startsWith(root + path.sep)) { res.writeHead(403); res.end(); return; } // not a sibling folder like <root>-other
         fs.readFile(file, (err, data) => {
             if (err) { res.writeHead(404); res.end(); return; }
             res.writeHead(200, {'content-type': types[path.extname(file)] || 'application/octet-stream'});
