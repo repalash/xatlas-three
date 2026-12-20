@@ -1,28 +1,59 @@
 {
     "name": "xatlas-three",
-    "version": "0.2.1",
+    "version": "0.3.0",
     "main": "public/build/index.js",
     "module": "public/build/index.js",
     "types": "public/build/index.d.ts",
     "type": "module",
+    "exports": {
+        ".": {
+            "types": "./public/build/index.d.ts",
+            "import": "./public/build/index.js"
+        },
+        "./node": {
+            "types": "./public/build/node.d.ts",
+            "import": "./public/build/node.js"
+        },
+        "./no-worker": {
+            "types": "./public/build/noWorker.d.ts",
+            "import": "./public/build/no-worker.js"
+        }
+    },
+    "files": [
+        "public/build/",
+        "src/",
+        "CHANGELOG.md"
+    ],
     "source": "src/index.ts",
     "scripts": {
         "start": "webpack serve",
         "build": "webpack --mode=production",
-        "build-no-worker": "webpack --mode=production --env no_worker"
+        "build-no-worker": "webpack --mode=production --env no_worker",
+        "test": "node --test test/*.test.mjs",
+        "test:types": "tsc -p test/types && tsc -p test/types/tsconfig.bundler.json",
+        "test:browser": "node test/browser.mjs",
+        "bench": "node bench/bench.mjs",
+        "bench:browser": "node bench/browser.mjs",
+        "check:release": "node -e \"const v=require('./package.json').dependencies.xatlasjs; if(v.startsWith('file:')){console.error('xatlasjs is '+v+': a release needs an npm version range'); process.exit(1)}\""
     },
     "author": "Palash Bansal <palash@shaders.app> (https://repalash.com/)",
     "license": "MIT",
     "devDependencies": {
-        "@types/three": "^0.169.0",
-        "three": "^0.169.0",
-        "source-map-loader": "^3.0.1",
-        "ts-loader": "^9.2.8",
-        "typescript": "^4.6.3",
-        "webpack": "^5.72.0",
-        "webpack-cli": "^4.9.2",
-        "webpack-dev-server": "^4.8.1",
-        "comlink": "^4.3.1",
-        "xatlasjs": "^0.2.0"
+        "@types/node": "^22.20.8",
+        "@types/three": "^0.187.0",
+        "source-map-loader": "^5.0.0",
+        "three": "^0.187.0",
+        "ts-loader": "^10.0.0",
+        "typescript": "^7.1.2",
+        "webpack": "^5.114.1",
+        "webpack-cli": "^7.3.3",
+        "webpack-dev-server": "^6.4.1"
+    },
+    "dependencies": {
+        "comlink": "^4.4.2",
+        "xatlasjs": "file:../xatlas.js"
+    },
+    "peerDependencies": {
+        "three": ">=0.168.0"
     }
 }

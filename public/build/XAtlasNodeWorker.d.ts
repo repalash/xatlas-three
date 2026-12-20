@@ -1,5 +1,8 @@
-import { BaseXAtlas } from "./baseXAtlas";
+import { BaseXAtlas, ProgressCallback } from "./baseXAtlas.js";
+import { Worker } from "node:worker_threads";
 export declare class XAtlasNodeWorker extends BaseXAtlas {
-    init(onLoad: () => void, onProgress: (mode: any, progress: any) => void, wasmFilePath: string, workerFilePath?: string): void;
+    worker?: Worker;
+    init(onLoad: () => void, onProgress: ProgressCallback | undefined, wasmFilePath?: string, workerFilePath?: string): Promise<void>;
+    dispose(): Promise<void>;
 }
 //# sourceMappingURL=XAtlasNodeWorker.d.ts.map

@@ -1,0 +1,34 @@
+name: Publish to npm
+
+# Publishes xatlas-three when the version in package.json is not on npm yet, after approval of the npm-publish
+# environment, with repalash/release-tools (Discord notice with the approval link, Claude review, npm trusted
+# publishing with provenance, no npm token). Release notes: the version's section in CHANGELOG.md. Tag: v<version>.
+# A version changes only in a release pull request; any other push to master stops after the check.
+# A release needs xatlasjs from npm: the build stops while package.json points it at a local checkout (file:).
+# Setup (once): repalash/release-tools scripts/setup-repos.sh repalash/xatlas-three:publish.yml:xatlas-three
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Runs queue: a newer push waits; a running publish is never cancelled.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  release:
+    permissions:
+      contents: write # tags and GitHub releases
+      id-token: write # npm trusted publishing
+    uses: repalash/release-tools/.github/workflows/npm-release.yml@v1
+    with:
+      build: npm run check:release && npm ci && npm run build && npm test && npm run test:types
+      require-changelog: true
+      tag-format: 'v{version}'
+      github-release: true
+    secrets: inherit

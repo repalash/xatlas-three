@@ -4,9 +4,9 @@
             "ESNext",
             "dom"
         ],
-        "target": "ES6",
+        "target": "ES2020",
         "noImplicitAny": true,
-        "module": "es2020",
+        "module": "es2022",
         "strict": true,
         "rootDir": "./src",
         "declaration": true,
@@ -14,8 +14,10 @@
         "sourceMap": true,
         "outDir": "./public/build",
         "declarationDir": "./public/build",
+        "esModuleInterop": true,
         /* Module Resolution Options */
-        "moduleResolution": "node",
+        "moduleResolution": "bundler",
+        "types": ["node"],
         /* Specify module resolution strategy: 'node' (Node.js) or 'classic' (TypeScript pre-1.6). */
     },
     "include": [

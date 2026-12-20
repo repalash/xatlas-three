@@ -1,1 +1,1 @@
-{"version":3,"file":"unwrapperWorker.d.ts","sourceRoot":"","sources":["../../src/unwrapperWorker.ts"],"names":[],"mappings":"AAAA,OAAO,EAAC,eAAe,EAAC,MAAM,eAAe,CAAC;AAG9C,qBAAa,WAAY,SAAQ,eAAe;IAC5C,SAAS,CAAC,aAAa,IAAI,GAAG;CAGjC"}
+{"version":3,"file":"unwrapperWorker.d.ts","sources":["../../src/unwrapperWorker.ts"],"names":[],"mappings":"AAAA,OAAO,EAAC,eAAe,EAAC,MAAM,kBAAkB,CAAC;AAGjD,qBAAa,WAAY,SAAQ,eAAe;IAC5C,SAAS,CAAC,aAAa,IAAI,GAAG,CAE7B;CACJ"}

@@ -105,3 +105,4 @@ fabric.properties
 
 # for clean package.json after building
 package.json.backup
+test/scratch

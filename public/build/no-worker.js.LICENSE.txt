@@ -1,0 +1,6 @@
+/**
+ * Base class for unwrapping three.js geometries using xatlas. Check the usage guide at https://github.com/repalash/xatlas-three
+ * @license
+ * Copyright 2022 repalash
+ * SPDX-License-Identifier: MIT
+ */

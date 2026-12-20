@@ -1,119 +1,131 @@
-# xAtlas-three
-[xAtlas](https://github.com/jpcy/xatlas) + [three.js](https://github.com/mrdoob/three.js): Mesh parameterization / UV unwrapping module for three.js in wasm with webworkers.
+# xatlas-three
 
-Can be used to unwrap UVs in `BufferGeometry` or pack multiple geometries into a single atlas for lightmap/AO baking.
+UV unwrapping and atlas packing for [three.js](https://threejs.org) geometries, with [xatlas](https://github.com/jpcy/xatlas) compiled to WebAssembly ([xatlasjs](https://github.com/repalash/xatlas.js)).
 
-To use xatlas in JS without three.js you can use [xatlas.js](https://github.com/repalash/xatlas.js) directly.
+`xatlas-three` cuts each `BufferGeometry` into charts, flattens them and packs them into one atlas, then writes the new UVs back to the geometry. Use it to make a second UV set for lightmaps and AO baking, or to give UVs to a model that has none. It runs xatlas in a web worker (browser), a worker thread (Node.js) or the main thread.
 
-## Examples
-Unwrap geometry and debug UV
-[./public/uvs-debug.html](./public/uvs-debug.html) <br> 
-Demo: https://repalash.com/xatlas-three/public/uvs-debug.html
+- Packs many geometries into one shared atlas, or several atlases when they do not fit (`userData.xAtlasSubMeshes`).
+- Keeps every attribute, morph target and group: vertices on chart seams are split and all data is remapped.
+- Indexed and non-indexed geometry, Uint16/Uint32 indices (more than 65,535 vertices), interleaved, normalized and Float16 attributes.
+- Needs three.js r168 or newer.
 
-Pack multiple geometries into a single atlas and unwrap GLTF
-[./public/pack-atlas.html](./public/pack-atlas.html) <br> 
-Demo: https://repalash.com/xatlas-three/public/pack-atlas.html
+## Install
 
-## Usage
-Install via [npm](https://www.npmjs.com/package/xatlas-three) by running:
 ```sh
-npm install xatlas-three
+npm install xatlas-three three
 ```
 
-Create an instance for `UVUnwrapper` and optionally set the packing and charting options for `xatlas`.
+`xatlasjs` (the wasm build) comes with it.
+
+## Example
+
+Browser, xatlas in a web worker. The worker script and the wasm load from a URL: here from jsdelivr, or copy `node_modules/xatlasjs/dist/xatlas.js` and `xatlas.wasm` to your public folder.
+
 ```js
-    const unwrapper = new UVUnwrapper({BufferAttribute: THREE.BufferAttribute});
-    
-    // Default options
-    unwrapper.chartOptions = {
-        fixWinding: false,
-        maxBoundaryLength: 0,
-        maxChartArea: 0,
-        maxCost: 2,
-        maxIterations: 1,
-        normalDeviationWeight: 2,
-        normalSeamWeight: 4,
-        roundnessWeight: 0.009999999776482582,
-        straightnessWeight: 6,
-        textureSeamWeight: 0.5,
-        useInputMeshUvs: false,
-    }
-    unwrapper.packOptions = {
-        bilinear: true,
-        blockAlign: false,
-        bruteForce: false,
-        createImage: false,
-        maxChartSize: 0,
-        padding: 0,
-        resolution: 0,
-        rotateCharts: true,
-        rotateChartsToAxis: true,
-        texelsPerUnit: 0
-    }
+import * as THREE from 'three';
+import {UVUnwrapper} from 'xatlas-three';
 
-```
-
-Next load the [xatlasjs](https://github.com/repalash/xatlas.js) library:
-```js
-
+const unwrapper = new UVUnwrapper({BufferAttribute: THREE.BufferAttribute}, {resolution: 2048, padding: 4});
 await unwrapper.loadLibrary(
-    (mode, progress)=>{console.log(mode, progress);},
-    'https://cdn.jsdelivr.net/npm/xatlasjs@0.2.0/dist/xatlas.wasm',
-    'https://cdn.jsdelivr.net/npm/xatlasjs@0.2.0/dist/xatlas.js',
-); // Make sure to wait for the library to load before unwrapping.
+    undefined, // or (mode, progress) => {...}
+    'https://cdn.jsdelivr.net/npm/xatlasjs@0.3.0/dist/xatlas.wasm',
+    'https://cdn.jsdelivr.net/npm/xatlasjs@0.3.0/dist/xatlas.js',
+);
 
+// One atlas for all the meshes, written to the uv1 attribute.
+const meshes = [];
+scene.traverse(o => o.isMesh && meshes.push(o));
+const atlas = await unwrapper.packAtlas(meshes.map(m => m.geometry));
+console.log(atlas.width, atlas.height, atlas.atlasCount);
+
+// three.js reads uv1 for a texture with channel = 1.
+lightMap.channel = 1;
+for (const m of meshes) m.material.lightMap = lightMap;
 ```
-Here jsdelivr cdn link is used to load the xatlas.js library, any custom link can be passed.
-Check [xatlasjs on npmjs](https://www.npmjs.com/package/xatlasjs) for more details and latest version
 
-To unwrap a `THREE.BufferGeometry`: 
+To give UVs to one geometry instead (the old `uv` is moved to `uv1`):
+
 ```js
-    await unwrapper.unwrap(geometry);
+await unwrapper.unwrapGeometry(geometry);
 ```
-Here, generated UVs will be written to 'uv' attribute, and any original uvs will be written to 'uv2' attribute. This can be customised by passing in a custom attribute name.
 
-Note: only indexed geometry is supported, a non-indexed geometry can be converted to indexed geometry using `THREE.BufferGeometryUtils.mergeVertices`. See any example for details.
+Node.js, xatlas in a worker thread. It finds xatlasjs by itself, no `loadLibrary` needed:
 
-To Pack multiple geometries into a single atlas
 ```js
+import * as THREE from 'three';
+import {UVUnwrapper} from 'xatlas-three/node';
 
-    await unwrapper.packAtlas([geometry1, geometry2, geometry3, ...]);
-
+const unwrapper = new UVUnwrapper({BufferAttribute: THREE.BufferAttribute});
+const atlas = await unwrapper.packAtlas(geometries);
+await unwrapper.exit(); // stops the worker thread
 ```
-Here, generated UVs will be written to the 'uv2' attribute of each geometry, this can be customized by passing in a custom attribute name.
 
-Note: 
-* xatlas might add or remove some vertices data.
-* interleaved geometry is not yet supported.
+Without a worker (browser, bundler or Node.js; blocks the thread while it runs):
 
-## Nodejs (not tested)
+```js
+import * as THREE from 'three';
+import {UVUnwrapper} from 'xatlas-three/no-worker';
 
-Import the `UVUnwrapper` class from `src/unwrapperNodeWorker` and load xatlas.js(`worker.mjs` and `xatlas.wasm`) from node_modules/other local path.
+const unwrapper = new UVUnwrapper({BufferAttribute: THREE.BufferAttribute});
+await unwrapper.loadLibrary(undefined); // the wasm is next to the xatlasjs module
+```
 
-See `./test/node-worker.ts` for an example. Run with `npx tsx test/node-worker.ts`
+Demos: [uvs-debug.html](./public/uvs-debug.html) (unwrap and show UVs; `#interleaved`, `#no-worker`), [pack-atlas.html](./public/pack-atlas.html) (a glTF model packed into one atlas).
+
+## API
+
+`new UVUnwrapper({BufferAttribute}, packOptions?, chartOptions?, useNormals = false, timeUnwrap = false, logProgress = false)`
+
+| Method | Does |
+|---|---|
+| `loadLibrary(onProgress?, wasmUrl?, workerUrl?)` | Loads xatlas. Later calls wait for the same load. |
+| `packAtlas(geometries, outputUv = 'uv1', inputUv = 'uv')` | Packs the geometries into one atlas. New UVs go to `outputUv`; the old `uv`, remapped, to `inputUv` (a geometry without `uv` gets the new UVs there too). |
+| `unwrapGeometry(geometry, outputUv = 'uv', inputUv = 'uv1')` | `packAtlas([geometry])` with the new UVs in `uv`. |
+| `dispose()`, `exit()` (node) | Stops the worker. |
+
+Both return an `Atlas`: `width`, `height`, `atlasCount`, `texelsPerUnit`, `geometries` (the same objects, changed in place) and `meshes` (raw xatlas output, with `oldIndexes`: the input vertex of each output vertex). Calls run one at a time; a failed call rejects and the next one still runs.
+
+Options (xatlas defaults unless set; without a `packOptions` argument the constructor uses `{resolution: 2048}`):
+
+- `packOptions.resolution`: atlas size in pixels. Without `texelsPerUnit`, xatlas picks a density to get close to it, so the atlas can come out a bit larger or smaller. With both set, the size is exact and charts that do not fit go to more atlases.
+- `packOptions.texelsPerUnit`: texels per world unit. Put `geometry.userData.worldScale` (a number or `[x, y, z]`) on geometries whose mesh is scaled, so every mesh gets the same density in world space.
+- `packOptions.padding`: pixels between charts. Use 2 to 4 for lightmaps, so bilinear filtering does not bleed.
+- `chartOptions.useInputMeshUvs`: reuse the charts of the existing `uv`.
+- `useNormals`: use the normals when cutting charts.
+
+With more than one atlas, the index is sorted by (group, atlas), `geometry.groups` are rebuilt to match, and `geometry.userData.xAtlasSubMeshes` lists `{start, count, atlasIndex, materialIndex}` ranges.
+
+## xatlas-three or three.js unwrapUVs
+
+three.js now has its own unwrapper, `unwrapUVs` from `three/addons/utils/unwrapUVs.js` ([three.js#34944](https://github.com/mrdoob/three.js/pull/34944), three 0.187); in [threepipe](https://github.com/repalash/threepipe) it comes with the three.js r187 lane. Both make lightmap UVs; they trade speed for packing:
+
+| | three.js `unwrapUVs` | xatlas-three |
+|---|---|---|
+| Runs | synchronously, main thread | async; web worker, worker thread or main thread |
+| Size | about 5 KB gzip minified, pure JS | about 69 KB gzip wasm + 12 KB xatlasjs worker + 4 KB xatlas-three |
+| Speed (17 tests) | faster: 13x in lightmap mode, 4.6x in normal mode (geometric mean) | slower, but can run off the main thread |
+| Atlas use (17 tests) | 37% (lightmap) to 40% (normal) of the atlas covered | 53% covered on average, more than unwrapUVs on 16 of 17 models; fewer charts than lightmap mode; 1.17x the texel density in the same 2048² atlas |
+| Atlas | one square atlas, fixed size | one or more atlases, size from `resolution` / `texelsPerUnit` |
+| Input | an `Object3D` hierarchy, in world space | a list of `BufferGeometry` (scale with `userData.worldScale`) |
+
+Use `unwrapUVs` for quick UVs at load time; use xatlas-three when texel use matters (baking at a fixed resolution) or when the work must not block the page. The numbers are from 15 three.js example models and 2 generated geometries (resolution 2048, padding 4).
 
 ## Development
 
-### Installing dependencies
+```sh
+npm install
+npm run build            # public/build: index.js (worker), node.js, no-worker.js
+npm test                 # node tests, worker and no-worker
+npm run test:browser     # the demo pages in headless Chromium (needs playwright)
+npm run test:types
+npm run bench            # packAtlas timings through the node worker
+npm start                # dev server with the demo pages
+```
 
-    npm install
+`xatlasjs` is built in [xatlas.js](https://github.com/repalash/xatlas.js). While a change needs an unreleased xatlasjs, `package.json` can point it at a checkout next to this one (`"xatlasjs": "file:../xatlas.js"`); CI then builds that checkout.
 
-### Running the project in watch mode
-
-    npm start
-
-### Building the project
-
-    npm run build
-
+Releases: bump `version` in `package.json` and add its section to `CHANGELOG.md` in a pull request. When it is merged into `master`, [publish.yml](.github/workflows/publish.yml) ([release-tools](https://github.com/repalash/release-tools)) builds and tests it, waits for approval and publishes to npm with provenance.
 
 ## Changelog
 
-### 0.2.1
-- Update xatlasjs to 0.2.0
-- `packAtlas` and `unwrapGeometry` methods return the `Atlas` object instead of the list of geometries. Use `atlas.geometries` to get the list of geometries.
-- Any subMesh data (in case of multiple sub-atlas), is saved to `userData.xAtlasSubMeshes` of the geometry.
-- Throws error in-case of invalid inputs.
-
-### 0.1.0
-- Initial release
+[CHANGELOG.md](CHANGELOG.md)
