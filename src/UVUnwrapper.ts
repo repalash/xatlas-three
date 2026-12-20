@@ -1,5 +1,5 @@
 import type {BufferGeometry, BufferAttribute, InterleavedBufferAttribute, TypedArray} from "three";
-import type {BaseXAtlas} from "./baseXAtlas";
+import type {BaseXAtlas} from "./baseXAtlas.js";
 
 export type Class<T> = new (...args: any[]) => T
 
@@ -183,10 +183,10 @@ export abstract class BaseUVUnwrapper {
     /**
      * Loads xatlas (the worker and the wasm). Call once before packAtlas; later calls wait for the same load.
      * @param onProgress - called with (mode, progress) while xatlas runs. Leave it out if not needed: progress calls from a worker are messages.
-     * @param wasmFilePath - url or path of xatlas.wasm
-     * @param workerFilePath - url or path of the xatlasjs worker script
+     * @param wasmFilePath - url or path of xatlas.wasm. Can be left out without a worker (it is next to the xatlasjs module) and in node.
+     * @param workerFilePath - url or path of the xatlasjs worker script (not used without a worker)
      */
-    async loadLibrary(onProgress: ((mode: any, progress: any) => void) | undefined, wasmFilePath: string, workerFilePath?: string): Promise<void> {
+    async loadLibrary(onProgress: ((mode: any, progress: any) => void) | undefined, wasmFilePath?: string, workerFilePath?: string): Promise<void> {
         // A second call waits for the same load instead of returning before it is done.
         if (this._libraryPromise !== null) return this._libraryPromise
         this._libraryPromise = new Promise<void>((resolve, reject) => {

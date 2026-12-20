@@ -43,7 +43,9 @@
         "imports": {
             "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
             "three/": "https://cdn.jsdelivr.net/npm/three@0.169.0/",
-            "xatlas-three": "./build/index.js"
+            "xatlas-three": "./build/index.js",
+            "xatlas-three/no-worker": "./build/no-worker.js",
+            "xatlasjs": "https://cdn.jsdelivr.net/npm/xatlasjs@0.2.0-dev.1/dist/xatlas.mjs"
         }
     }
 </script>
@@ -52,14 +54,20 @@
 
     import * as THREE from 'three';
 
-    import {UVUnwrapper} from 'xatlas-three';
     import {UVsDebug} from 'three/examples/jsm/utils/UVsDebug.js';
     import {mergeVertices, interleaveAttributes} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
     /*
      * This is to help debug UVs problems in geometry,
      * as well as allow a new user to visualize what UVs are about.
+     *
+     * Variants, in the url hash (comma separated): #interleaved (interleaved attributes), #no-worker (xatlas in the main thread).
      */
+
+    const flags = location.hash.slice(1).split(',');
+    const noWorker = flags.includes('no-worker');
+    // no-worker imports xatlasjs (dist/xatlas.mjs, see the import map)
+    const {UVUnwrapper} = await import(noWorker ? 'xatlas-three/no-worker' : 'xatlas-three');
 
     const unwrapper = new UVUnwrapper({BufferAttribute: THREE.BufferAttribute});
     unwrapper.chartOptions = {
@@ -97,7 +105,7 @@
             geometry = mergeVertices(geometry); // convert to indexed geometry
         }
 
-        if(location.hash==='#interleaved'){
+        if(flags.includes('interleaved')){
             const keys = Object.keys(geometry.attributes);
             const interleaved = interleaveAttributes(keys.map(key => geometry.attributes[key]));
             interleaved.forEach((attr,i) => {
@@ -116,6 +124,7 @@
         d1.innerHTML = '<h3>' + name + '</h3>';
         d1.appendChild(UVsDebug(geometry));
         await unwrapper.unwrapGeometry(geometry);
+        results.push({name, vertexCount: geometry.attributes.position.count, uvsInRange: uvsInRange(geometry.attributes.uv)});
         d2.innerHTML = '<h3> Unwrapped </h3>';
         d2.appendChild(UVsDebug(geometry));
 
@@ -123,6 +132,18 @@
         d.appendChild(d1);
         d.appendChild(d2);
 
+    }
+
+    // For test/browser.mjs: window.uvsDebugResult is set when done.
+    const results = [];
+
+    function uvsInRange(uv) {
+        if (!uv) return false;
+        for (let i = 0; i < uv.count; i++) {
+            const u = uv.getX(i), v = uv.getY(i);
+            if (!(u >= 0 && u <= 1 && v >= 0 && v <= 1)) return false;
+        }
+        return true;
     }
 
     const points = [];
@@ -162,6 +183,11 @@
 
         await test('TorusKnotGeometry( 50, 10, 12, 6 )', new THREE.TorusKnotGeometry(50, 10, 12, 6));
 
+    }).then(() => {
+        window.uvsDebugResult = {worker: !!unwrapper.xAtlas.worker, geometries: results};
+    }, (e) => {
+        console.error(e);
+        window.uvsDebugResult = {worker: !!unwrapper.xAtlas?.worker, geometries: results, error: String(e)};
     });
 
 </script>

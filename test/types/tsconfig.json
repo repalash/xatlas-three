@@ -1,0 +1,13 @@
+{
+    "compilerOptions": {
+        "strict": true,
+        "noEmit": true,
+        "skipLibCheck": false,
+        "target": "ES2020",
+        "module": "nodenext",
+        "moduleResolution": "nodenext",
+        "lib": ["ES2020", "DOM"],
+        "types": ["node"]
+    },
+    "files": ["usage.mts"]
+}

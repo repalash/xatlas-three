@@ -7,20 +7,30 @@
     "type": "module",
     "exports": {
         ".": {
-            "import": "./public/build/index.js",
-            "types": "./public/build/index.d.ts"
+            "types": "./public/build/index.d.ts",
+            "import": "./public/build/index.js"
         },
         "./node": {
-            "import": "./public/build/node.js",
-            "types": "./public/build/node.d.ts"
+            "types": "./public/build/node.d.ts",
+            "import": "./public/build/node.js"
+        },
+        "./no-worker": {
+            "types": "./public/build/noWorker.d.ts",
+            "import": "./public/build/no-worker.js"
         }
     },
+    "files": [
+        "public/build/",
+        "src/"
+    ],
     "source": "src/index.ts",
     "scripts": {
         "start": "webpack serve",
         "build": "webpack --mode=production",
         "build-no-worker": "webpack --mode=production --env no_worker",
         "test": "node --test test/*.test.mjs",
+        "test:types": "tsc -p test/types && tsc -p test/types/tsconfig.bundler.json",
+        "test:browser": "node test/browser.mjs",
         "bench": "node bench/bench.mjs",
         "bench:browser": "node bench/browser.mjs"
     },

@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    env:
+      EMSDK_VERSION: 7.0.5
+      # package.json depends on file:../xatlas.js: build it next to this repo, from the branch with the
+      # same name when it exists, else from its default branch.
+      XATLASJS_REPO: https://github.com/repalash/xatlas.js.git
+      XATLASJS_BRANCH: ${{ github.head_ref || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: xatlas-three
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install emsdk ${{ env.EMSDK_VERSION }}
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$HOME/emsdk"
+          "$HOME/emsdk/emsdk" install "$EMSDK_VERSION"
+          "$HOME/emsdk/emsdk" activate "$EMSDK_VERSION"
+
+      - name: Build xatlas.js
+        run: |
+          git clone --depth 1 --branch "$XATLASJS_BRANCH" "$XATLASJS_REPO" xatlas.js \
+            || git clone --depth 1 "$XATLASJS_REPO" xatlas.js
+          git -C xatlas.js log -1 --format='xatlas.js %H %s'
+          source "$HOME/emsdk/emsdk_env.sh"
+          cd xatlas.js
+          npm ci
+          npm run build
+
+      - run: npm ci
+        working-directory: xatlas-three
+
+      - run: npm run build
+        working-directory: xatlas-three
+
+      - run: npm test
+        working-directory: xatlas-three
+
+      - run: npm run test:types
+        working-directory: xatlas-three
+
+      - name: Browser test (headless Chromium)
+        working-directory: xatlas-three
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          npm run test:browser
+
+      - name: Package contents
+        working-directory: xatlas-three
+        run: npm pack --dry-run
