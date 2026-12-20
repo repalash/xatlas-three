@@ -96,6 +96,15 @@ function getAttributeArray(attr: BufferAttribute | InterleavedBufferAttribute): 
     if (attr.array instanceof Float32Array && !isInterleaved) {
         return attr.array;
     }
+    if ((attr as any).isFloat16BufferAttribute) {
+        // Half floats are stored as Uint16 bits; only getX/Y/Z/W decode them (getComponent does not).
+        const getters = [attr.getX, attr.getY, attr.getZ, attr.getW];
+        const itemSize = attr.itemSize, result = new Float32Array(attr.count * itemSize);
+        for (let i = 0, l = attr.count; i < l; i++) {
+            for (let c = 0; c < itemSize; c++) result[itemSize * i + c] = getters[c].call(attr, i);
+        }
+        return result;
+    }
     if (!attr.normalized) {
         // Plain values: copy them as they are (what getComponent returns), without a call per component.
         const ia = attr as InterleavedBufferAttribute;
@@ -311,7 +320,10 @@ export abstract class BaseUVUnwrapper {
                 const ia = attr as InterleavedBufferAttribute;
                 gatherItems(newArray, src, oldIndexes, itemSize, ia.data.stride, ia.offset);
             } else gatherItems(newArray, src, oldIndexes, itemSize, itemSize, 0);
-            const newAttribute = new BufferAttr(newArray, itemSize, attr.normalized);
+            // A Float16BufferAttribute stays one (same bits): as a plain BufferAttribute its Uint16 array would be read as integers.
+            const newAttribute: BufferAttribute = (attr as any).isFloat16BufferAttribute ?
+                new (attr.constructor as Class<BufferAttribute>)(newArray, itemSize, attr.normalized) :
+                new BufferAttr(newArray, itemSize, attr.normalized);
             if (!isInterleaved) newAttribute.gpuType = (attr as BufferAttribute).gpuType;
             newAttribute.name = attr.name;
             return newAttribute;

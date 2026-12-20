@@ -128,6 +128,23 @@ export function unwrapperTests(name, {create, dispose}) {
             check(g.morphAttributes.f2[0], before.f2, 2);
         });
 
+        test('Float16 positions are decoded, Float16 attributes stay Float16', async () => {
+            const src = new THREE.BoxGeometry(1, 1, 1);
+            const g = src.clone();
+            const p = src.attributes.position;
+            const p16 = new THREE.Float16BufferAttribute(new Uint16Array(p.count * 3), 3);
+            for (let i = 0; i < p.count; i++) p16.setXYZ(i, p.getX(i), p.getY(i), p.getZ(i));
+            g.setAttribute('position', p16);
+            g.setAttribute('color16', p16.clone());
+            const atlas = await unwrapper.unwrapGeometry(g);
+            checkGeometry(g, 'uv');
+            const pos = g.attributes.position;
+            for (let i = 0; i < pos.count; i++) for (const k of ['getX', 'getY', 'getZ']) assert.equal(Math.abs(pos[k](i)), 0.5);
+            assert.ok(g.attributes.color16.isFloat16BufferAttribute);
+            const old = atlas.meshes[0].oldIndexes;
+            for (let i = 0; i < old.length; i++) assert.equal(g.attributes.color16.getX(i), p16.getX(old[i]));
+        });
+
         test('more than 65535 vertices (#1)', async () => {
             const g = mergeVertices(new THREE.SphereGeometry(1, 300, 300)); // ~90k vertices, Uint32 index
             assert.ok(g.attributes.position.count > 65535);
