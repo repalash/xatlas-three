@@ -106,7 +106,7 @@ three.js now has its own unwrapper, `unwrapUVs` from `three/addons/utils/unwrapU
 | Atlas | one square atlas, fixed size | one or more atlases, size from `resolution` / `texelsPerUnit` |
 | Input | an `Object3D` hierarchy, in world space | a list of `BufferGeometry` (scale with `userData.worldScale`) |
 
-Use `unwrapUVs` for quick UVs at load time; use xatlas-three when texel use matters (baking at a fixed resolution) or when the work must not block the page. Numbers for 17 models: [benchmark report](https://files.threepipe.org/s/report/xatlas-housekeeping/report.md).
+Use `unwrapUVs` for quick UVs at load time; use xatlas-three when texel use matters (baking at a fixed resolution) or when the work must not block the page. The numbers are from 17 three.js example models (resolution 2048, padding 4).
 
 ## Development
 
